@@ -4,17 +4,23 @@ from urls import Urls
 from data import ResponseMessages
 
 
+@allure.step("Создать заказ")
+def create_order(ingredients, token=None):
+    headers = {"Authorization": token} if token else None
+    return requests.post(
+        Urls.ORDERS,
+        headers=headers,
+        json={"ingredients": ingredients}
+    )
+
+
 @allure.feature("Создание заказа")
 class TestCreateOrder:
 
     @allure.title("Создание заказа с авторизацией и ингредиентами")
     def test_create_order_authorized_with_ingredients_success(self, user_credentials, valid_ingredients):
         _, token = user_credentials
-        response = requests.post(
-            Urls.ORDERS,
-            headers={"Authorization": token},
-            json={"ingredients": valid_ingredients}
-        )
+        response = create_order(valid_ingredients, token=token)
 
         assert response.status_code == 200
         body = response.json()
@@ -23,10 +29,7 @@ class TestCreateOrder:
 
     @allure.title("Создание заказа без авторизации с ингредиентами")
     def test_create_order_unauthorized_with_ingredients_success(self, valid_ingredients):
-        response = requests.post(
-            Urls.ORDERS,
-            json={"ingredients": valid_ingredients}
-        )
+        response = create_order(valid_ingredients)
 
         assert response.status_code == 200
         body = response.json()
@@ -36,11 +39,7 @@ class TestCreateOrder:
     @allure.title("Создание заказа без ингредиентов")
     def test_create_order_without_ingredients_returns_400(self, user_credentials):
         _, token = user_credentials
-        response = requests.post(
-            Urls.ORDERS,
-            headers={"Authorization": token},
-            json={"ingredients": []}
-        )
+        response = create_order([], token=token)
 
         assert response.status_code == 400
         body = response.json()
@@ -50,10 +49,7 @@ class TestCreateOrder:
     @allure.title("Создание заказа с неверным хешем ингредиентов")
     def test_create_order_with_invalid_ingredient_hash_returns_500(self, user_credentials):
         _, token = user_credentials
-        response = requests.post(
-            Urls.ORDERS,
-            headers={"Authorization": token},
-            json={"ingredients": ["invalid_hash_12345"]}
-        )
+        response = create_order(["invalid_hash_12345"], token=token)
 
         assert response.status_code == 500
+

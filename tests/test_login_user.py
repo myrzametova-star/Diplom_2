@@ -5,6 +5,11 @@ from urls import Urls
 from data import ResponseMessages
 
 
+@allure.step("Войти под пользователем")
+def login_user(login_data):
+    return requests.post(Urls.LOGIN, json=login_data)
+
+
 @allure.feature("Логин пользователя")
 class TestLoginUser:
 
@@ -15,7 +20,7 @@ class TestLoginUser:
             "email": payload["email"],
             "password": payload["password"]
         }
-        response = requests.post(Urls.LOGIN, json=login_data)
+        response = login_user(login_data)
 
         assert response.status_code == 200
         body = response.json()
@@ -32,9 +37,10 @@ class TestLoginUser:
         }
         login_data[wrong_field] = f"wrong_{login_data[wrong_field]}"
 
-        response = requests.post(Urls.LOGIN, json=login_data)
+        response = login_user(login_data)
 
         assert response.status_code == 401
         body = response.json()
         assert body["success"] is False
         assert body["message"] == ResponseMessages.INCORRECT_LOGIN
+
